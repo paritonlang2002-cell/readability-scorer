@@ -1,0 +1,414 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Readability Scorer</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #080808;
+            color: #ffffff;
+        }
+
+        .container {
+            width: 100%;
+            padding: 25px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .card {
+            width: min(100%, 850px);
+            padding: 35px;
+            background: #151515;
+            border: 1px solid #303030;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 28px;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        .description {
+            margin-bottom: 25px;
+            text-align: center;
+            color: #aaaaaa;
+            font-size: 14px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            resize: vertical;
+            background: #080808;
+            color: #ffffff;
+            border: 1px solid #383838;
+            border-radius: 10px;
+            outline: none;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 15px;
+            line-height: 1.7;
+        }
+
+        textarea:focus {
+            border-color: #6a9cff;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 18px;
+            padding: 13px;
+            border: none;
+            border-radius: 8px;
+            background: #315fba;
+            color: #ffffff;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #4078df;
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results h2 {
+            margin-bottom: 18px;
+            font-size: 20px;
+            font-weight: 500;
+        }
+
+        .score-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .score-box {
+            padding: 20px;
+            background: #202020;
+            border: 1px solid #353535;
+            border-radius: 10px;
+        }
+
+        .score-box p {
+            margin-bottom: 10px;
+            color: #aaaaaa;
+            font-size: 13px;
+        }
+
+        .score-box h3 {
+            font-size: 25px;
+            font-weight: 600;
+        }
+
+        .reading-level {
+            margin-top: 18px;
+            padding: 20px;
+            background: #202020;
+            border: 1px solid #353535;
+            border-radius: 10px;
+        }
+
+        .reading-level p {
+            margin-bottom: 8px;
+            color: #aaaaaa;
+            font-size: 13px;
+        }
+
+        .reading-level h3 {
+            font-size: 19px;
+            font-weight: 500;
+            color: #75a9ff;
+        }
+
+        .issues {
+            margin-top: 25px;
+        }
+
+        .issues h2 {
+            margin-bottom: 15px;
+        }
+
+        .sentence-item {
+            margin-bottom: 12px;
+            padding: 15px;
+            background: #202020;
+            border-left: 3px solid #e5a444;
+            border-radius: 6px;
+            overflow-wrap: break-word;
+        }
+
+        .sentence-item p {
+            margin-top: 7px;
+            color: #aaaaaa;
+            font-size: 13px;
+        }
+
+        .sentence-item strong {
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .no-issues {
+            padding: 15px;
+            background: #202020;
+            border-radius: 8px;
+            color: #a5d6a7;
+            font-size: 14px;
+        }
+
+        .empty-message {
+            margin-top: 20px;
+            color: #aaaaaa;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        @media (max-width: 550px) {
+            .container {
+                padding: 12px;
+            }
+
+            .card {
+                padding: 22px 16px;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+
+            .score-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .score-box {
+                padding: 15px;
+            }
+
+            .score-box h3 {
+                font-size: 21px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="container">
+        <div class="card">
+
+            <h1>Readability Scorer</h1>
+
+            <p class="description">
+                Analyze text complexity and identify long sentences.
+            </p>
+
+            <textarea id="textInput" placeholder="Paste or type your text here..."></textarea>
+
+            <button id="analyzeButton">Analyze Readability</button>
+
+            <p id="emptyMessage" class="empty-message"></p>
+
+            <section id="results" class="results">
+
+                <h2>Analysis Results</h2>
+
+                <div class="score-grid">
+
+                    <div class="score-box">
+                        <p>Word Count</p>
+                        <h3 id="wordCount">0</h3>
+                    </div>
+
+                    <div class="score-box">
+                        <p>Sentence Count</p>
+                        <h3 id="sentenceCount">0</h3>
+                    </div>
+
+                    <div class="score-box">
+                        <p>Average Words / Sentence</p>
+                        <h3 id="averageWords">0</h3>
+                    </div>
+
+                    <div class="score-box">
+                        <p>Flesch Reading Ease</p>
+                        <h3 id="readingScore">0</h3>
+                    </div>
+
+                </div>
+
+                <div class="reading-level">
+                    <p>Estimated Reading Level</p>
+                    <h3 id="readingLevel">-</h3>
+                </div>
+
+                <div class="issues">
+                    <h2>Long Sentence Detection</h2>
+                    <div id="sentenceIssues"></div>
+                </div>
+
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        const textInput = document.getElementById("textInput");
+        const analyzeButton = document.getElementById("analyzeButton");
+        const results = document.getElementById("results");
+        const emptyMessage = document.getElementById("emptyMessage");
+        const sentenceIssues = document.getElementById("sentenceIssues");
+
+        function countSyllables(word) {
+            word = word.toLowerCase().replace(/[^a-z]/g, "");
+
+            if (!word) {
+                return 0;
+            }
+
+            if (word.length <= 3) {
+                return 1;
+            }
+
+            word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "");
+            word = word.replace(/^y/, "");
+
+            const matches = word.match(/[aeiouy]{1,2}/g);
+
+            return Math.max(1, matches ? matches.length : 0);
+        }
+
+        function splitSentences(text) {
+            return text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [];
+        }
+
+        function analyzeText() {
+            const text = textInput.value.trim();
+
+            if (!text) {
+                results.style.display = "none";
+                emptyMessage.textContent = "Please enter some text to analyze.";
+                return;
+            }
+
+            const words = text.match(/\b[\w'-]+\b/g) || [];
+            const sentences = splitSentences(text)
+                .map(sentence => sentence.trim())
+                .filter(sentence => sentence.length > 0);
+
+            const wordCount = words.length;
+            const sentenceCount = sentences.length;
+
+            const syllableCount = words.reduce((total, word) => {
+                return total + countSyllables(word);
+            }, 0);
+
+            const averageWords = wordCount / Math.max(1, sentenceCount);
+            const averageSyllables = syllableCount / Math.max(1, wordCount);
+
+            const readingScore = 206.835 -
+                (1.015 * averageWords) -
+                (84.6 * averageSyllables);
+
+            const roundedScore = Math.max(0, Math.min(100, readingScore));
+
+            let readingLevel = "";
+
+            if (readingScore >= 90) {
+                readingLevel = "Very Easy";
+            } else if (readingScore >= 80) {
+                readingLevel = "Easy";
+            } else if (readingScore >= 70) {
+                readingLevel = "Fairly Easy";
+            } else if (readingScore >= 60) {
+                readingLevel = "Standard";
+            } else if (readingScore >= 50) {
+                readingLevel = "Fairly Difficult";
+            } else if (readingScore >= 30) {
+                readingLevel = "Difficult";
+            } else {
+                readingLevel = "Very Difficult";
+            }
+
+            document.getElementById("wordCount").textContent = wordCount;
+            document.getElementById("sentenceCount").textContent = sentenceCount;
+            document.getElementById("averageWords").textContent = averageWords.toFixed(1);
+            document.getElementById("readingScore").textContent = roundedScore.toFixed(1);
+            document.getElementById("readingLevel").textContent = readingLevel;
+
+            displayLongSentences(sentences);
+
+            results.style.display = "block";
+            emptyMessage.textContent = "";
+        }
+
+        function displayLongSentences(sentences) {
+            const longSentences = sentences.filter(sentence => {
+                const words = sentence.match(/\b[\w'-]+\b/g) || [];
+                return words.length > 25;
+            });
+
+            sentenceIssues.innerHTML = "";
+
+            if (longSentences.length === 0) {
+                sentenceIssues.innerHTML =
+                    '<div class="no-issues">No long sentences detected.</div>';
+                return;
+            }
+
+            longSentences.forEach((sentence, index) => {
+                const wordCount = sentence.match(/\b[\w'-]+\b/g).length;
+
+                const item = document.createElement("div");
+                item.className = "sentence-item";
+
+                const heading = document.createElement("strong");
+                heading.textContent = "Sentence " + (index + 1);
+
+                const content = document.createElement("p");
+                content.textContent = sentence;
+
+                const count = document.createElement("p");
+                count.textContent = wordCount + " words";
+
+                item.appendChild(heading);
+                item.appendChild(content);
+                item.appendChild(count);
+
+                sentenceIssues.appendChild(item);
+            });
+        }
+
+        analyzeButton.addEventListener("click", analyzeText);
+    </script>
+
+</body>
+
+</html>
